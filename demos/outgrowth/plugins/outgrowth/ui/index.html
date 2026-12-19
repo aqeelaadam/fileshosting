@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Outgrowth</title>
+    <title>Plugin editor</title>
     <style>
         /* nb: No text selection or long-press callout, or iOS shows its magnifier while a key is held. */
         html, body { margin: 0; background: #1b1a17; overflow: hidden; -webkit-user-select: none; user-select: none;
@@ -13,17 +13,17 @@
 <body>
 <canvas id="editor" width="16" height="16"></canvas>
 <script src="webclap-ui.js"></script>
+<script src="editor-options.js"></script>
 <script>
     // The editor's page, in the player's iframe. It runs ui.wasm in a worker (the kit's webclap-ui.js) and does what
     // the editor can't do from there: pick and decode samples, open links, and pass computer keys to the player.
-    // The demo's factory samples are a folder of the bundle the worker mounts at /factory, fetched with ui.wasm.
     const toPlayer = message => window.parent.postMessage({demo: message}, "*")
 
     const ui = startWebclapUI({
         canvas: document.getElementById("editor"),
         moduleUrl: "ui.js",
         factory: "createWebclapUI",
-        files: {manifest: "samples/manifest.json", mount: "/factory", prefetch: [".*"]},
+        ...window.editorOptions,
         onProgress: progress => toPlayer({type: "progress", ...progress, phase: progress.phase}),
         onReady: () => toPlayer({type: "ready"}),
         onStats: stats => toPlayer({type: "stats", stats}),
@@ -43,10 +43,35 @@
         }), true)
     window.addEventListener("blur", () => toPlayer({type: "blur"}))
     window.addEventListener("message", event => {
-        // nb: The player sends every MIDI message; this editor shows the notes (note on and off).
-        const note = event.data?.midi
-        if (event.source === window.parent && note && (note[0] & 0xe0) === 0x80) ui.sendToModule(new Uint8Array([1, ...note]))
+        if (event.source !== window.parent) return
+        const {midi, sound, play, transport} = event.data ?? {}
+        if (midi) ui.sendToModule(new Uint8Array([1, ...midi]))
+        if (sound) sendSound(sound)
+        if (play) sendFlagAndNumber(6, play.playing, play.seconds)
+        if (transport) sendFlagAndNumber(7, transport.playing, transport.bpm)
     })
+
+    // --- An effect's input, and the transport ------------------------------
+    // The player feeds the sound engine. The editor's copy of the plug-in gets the same, to show.
+    function sendFlagAndNumber(type, flag, number) {
+        const message = new DataView(new ArrayBuffer(10))
+        message.setUint8(0, type)
+        message.setUint8(1, flag ? 1 : 0)
+        message.setFloat64(2, number, true)
+        ui.sendToModule(new Uint8Array(message.buffer))
+    }
+
+    function sendSound({rate, channels}) {
+        const frames = channels[0].length
+        const message = new Uint8Array(13 + channels.length * frames * 4)
+        const header = new DataView(message.buffer)
+        message[0] = 5
+        header.setUint32(1, rate, true)
+        header.setUint32(5, channels.length, true)
+        header.setUint32(9, frames, true)
+        channels.forEach((samples, channel) => message.set(new Uint8Array(samples.buffer, samples.byteOffset, frames * 4), 13 + channel * frames * 4))
+        ui.sendToModule(message)
+    }
 
     // --- Samples -----------------------------------------------------------
     // The browser decodes the files, so any format it plays will do. The editor takes WAVs, at the rate they were

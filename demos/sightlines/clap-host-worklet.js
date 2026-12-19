@@ -224,6 +224,11 @@ class ClapHost extends AudioWorkletProcessor {
             case "midi":
                 this.events.push({type: EVENT.MIDI, data: m.data})
                 break
+            case "transport":
+                if (!this.ready) break
+                if (m.playing && !this.transport.playing) Object.assign(this.transport, {seconds: 0, beats: 0})
+                Object.assign(this.transport, {playing: m.playing, bpm: m.bpm})
+                break
             case "saveState": return this.port.postMessage({type: "state", bytes: this.saveState()})
             case "loadState": this.loadState(m.bytes); break
             case "valueText": return this.port.postMessage({type: "valueText", id: m.id, text: this.valueText(m.id, m.value)})
@@ -410,7 +415,13 @@ class ClapHost extends AudioWorkletProcessor {
 
         v = this.view
         v.setBigUint64(this.processPtr, 0n, true)
-        v.setUint32(this.processPtr + 12, 0, true)          // no transport
+        this.transportPtr = this.alloc(104)
+        this.transport = {playing: false, bpm: 120, seconds: 0, beats: 0}
+        v.setUint32(this.transportPtr, 104, true)           // clap_event_transport: size, type, then 4/4 time
+        v.setUint16(this.transportPtr + 10, 9, true)
+        v.setUint16(this.transportPtr + 100, 4, true)
+        v.setUint16(this.transportPtr + 102, 4, true)
+        v.setUint32(this.processPtr + 12, this.transportPtr, true)
         v.setUint32(this.processPtr + 16, audioIn, true)
         v.setUint32(this.processPtr + 20, audioOut, true)
         v.setUint32(this.processPtr + 32, this.inEvents, true)
@@ -601,6 +612,22 @@ class ClapHost extends AudioWorkletProcessor {
 
     // ---------------------------------------------------------------------------------------------------------
 
+    writeTransport() {
+        const {playing, bpm, seconds, beats} = this.transport, v = this.view, ptr = this.transportPtr
+        const fixed = value => BigInt(Math.round(value * 2 ** 31))
+        const bar = Math.floor(beats / 4)
+        v.setUint32(ptr + 16, 15 | (playing ? 16 : 0), true) // tempo, beats, seconds, time signature, playing
+        v.setBigInt64(ptr + 24, fixed(beats), true)
+        v.setBigInt64(ptr + 32, fixed(seconds), true)
+        v.setFloat64(ptr + 40, bpm, true)
+        v.setBigInt64(ptr + 88, fixed(bar * 4), true)
+        v.setInt32(ptr + 96, bar, true)
+        if (playing) {
+            this.transport.seconds += QUANTUM / sampleRate
+            this.transport.beats += QUANTUM / sampleRate * bpm / 60
+        }
+    }
+
     process(inputs, outputs) {
         if (!this.ready) return true
         try {
@@ -618,6 +645,7 @@ class ClapHost extends AudioWorkletProcessor {
             })
             v.setUint32(this.processPtr + 24, this.inputPorts.length, true)
             v.setUint32(this.processPtr + 28, this.outputPorts.length, true)
+            this.writeTransport()
             this.inProcess = true
             this.fn(this.plugin + 36)(this.plugin, this.processPtr)
             this.inProcess = false

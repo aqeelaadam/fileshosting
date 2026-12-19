@@ -186,8 +186,7 @@ async function connectMidi() {
 }
 
 // --- Source: what an effect processes --------------------------------------
-// TODO: Add the demo loops. Put them in plugins/<id>/loops and list them in demo.json, the first being the one the demo
-// opens with: "loops": [{"name": "Felt piano", "file": "felt-piano.m4a"}]. Until then there is only the visitor's file.
+// The demo loops are in demo.json, the first being the one the demo opens with, and the visitor can add a file.
 
 const maxSourceSeconds = 120
 let sourceInput = null

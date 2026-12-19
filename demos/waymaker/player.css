@@ -81,6 +81,14 @@ footer { display: grid; gap: 4px; padding: 10px 20px 14px; text-align: center; }
     .fullscreen #tips { flex: 0 0 300px; max-width: 300px; }
     .fullscreen #tipList { grid-template-columns: 1fr; }
 }
+/* A phone held upright: the plug-in from edge to edge. */
+@media (max-width: 700px) and (orientation: portrait) {
+    .fullscreen body { padding: 0 0 24px; }
+    .fullscreen header { padding: 12px 16px; }
+    .fullscreen #frame, .fullscreen #frame.glow { padding: 0; border-radius: 0; box-shadow: none; }
+    .fullscreen #window { border-radius: 0; }
+    .fullscreen #tips, .fullscreen footer { padding-left: 16px; padding-right: 16px; }
+}
 @media (pointer: coarse) {
     #keysHint { display: none; }
 }

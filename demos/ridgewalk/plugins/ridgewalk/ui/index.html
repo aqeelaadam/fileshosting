@@ -13,6 +13,7 @@
 <body>
 <canvas id="editor" width="16" height="16"></canvas>
 <script src="webclap-ui.js"></script>
+<script src="editor-options.js"></script>
 <script>
     // The editor's page, in the player's iframe. It runs ui.wasm in a worker (the kit's webclap-ui.js) and does what
     // the editor can't do from there: pick and decode samples, open links, and pass computer keys to the player.
@@ -22,6 +23,7 @@
         canvas: document.getElementById("editor"),
         moduleUrl: "ui.js",
         factory: "createWebclapUI",
+        ...window.editorOptions,
         onProgress: progress => toPlayer({type: "progress", ...progress, phase: progress.phase}),
         onReady: () => toPlayer({type: "ready"}),
         onStats: stats => toPlayer({type: "stats", stats}),

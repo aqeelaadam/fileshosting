@@ -1,6 +1,6 @@
 # Notices
 
-Outgrowth, its name and its artwork (including its factory samples) are Copyright (c) Aqeel Aadam Music, LLC. This web demo contains these components:
+The product, its name, its artwork and its sounds are Copyright (c) Aqeel Aadam Music, LLC. This browser demo contains these components:
 
 | Component | Copyright | License |
 |---|---|---|
