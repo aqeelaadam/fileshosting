@@ -91,12 +91,14 @@ function trampoline(params, results, fn) {
 function wasiImports(module, memory, log) {
     const view = () => new DataView(memory().buffer)
     const lines = ["", "", ""]
+    const started = Date.now()
     const shim = {
         args_get: () => 0, environ_get: () => 0,
         args_sizes_get: (count, size) => (view().setUint32(count, 0, true), view().setUint32(size, 0, true), 0),
         environ_sizes_get: (count, size) => (view().setUint32(count, 0, true), view().setUint32(size, 0, true), 0),
-        // currentTime stands still during a call, so both clocks use the wall clock (worklets have no performance.now)
-        clock_time_get: (_id, _precision, out) => (view().setBigUint64(out, BigInt(Date.now()) * 1000000n, true), 0),
+        // currentTime stands still during a call, so both clocks use the wall clock (worklets have no performance.now).
+        // The monotonic one (1) counts from the start: JUCE keeps its milliseconds in 32 bits.
+        clock_time_get: (id, _precision, out) => (view().setBigUint64(out, BigInt(Date.now() - (id === 1 ? started : 0)) * 1000000n, true), 0),
         fd_write: (fd, iovs, count, written) => {
             const v = view(), bytes = new Uint8Array(memory().buffer)
             let text = "", total = 0

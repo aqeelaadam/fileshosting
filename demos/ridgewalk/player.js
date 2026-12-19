@@ -38,8 +38,10 @@ function fitWindow() {
     const stage = element("stage")
     const stageStyle = getComputedStyle(stage)
     const tipsBeside = fullscreen && !element("tips").hidden ? element("tips").offsetWidth + 32 : 0
-    const availableWidth = stage.clientWidth - parseFloat(stageStyle.paddingLeft) - parseFloat(stageStyle.paddingRight) - tipsBeside
-    const chrome = document.querySelector("header").offsetHeight + document.querySelector("footer").offsetHeight
+    const frameStyle = getComputedStyle(element("frame"))
+    const framePadding = parseFloat(frameStyle.paddingLeft) + parseFloat(frameStyle.paddingRight)
+    const availableWidth = stage.clientWidth - parseFloat(stageStyle.paddingLeft) - parseFloat(stageStyle.paddingRight) - tipsBeside - framePadding
+    const chrome = document.querySelector("header").offsetHeight + document.querySelector("footer").offsetHeight + framePadding
     let scale
     if (!embedded) {
         // nb: Never larger than the editor's own size, and never too small to use.
@@ -77,6 +79,14 @@ function fromPage(message) {
         updateVolume()
     }
     if (typeof message.viewportHeight === "number") pageViewportHeight = message.viewportHeight
+    if (Array.isArray(message.glow) && message.glow.length === 3 && message.glow.every(color => /^#[0-9a-f]{6}$/i.test(color))) {
+        // nb: The product's glow, as the store draws it behind product art (snippets/aas-glow.liquid in the theme).
+        const [first, second, third] = message.glow
+        element("frame").style.background = `radial-gradient(ellipse 60% 55% at 18% 28%, ${first}cc, transparent 70%), ` +
+            `radial-gradient(ellipse 55% 50% at 85% 22%, ${second}cc, transparent 70%), ` +
+            `radial-gradient(ellipse 70% 60% at 50% 85%, ${third}a6, transparent 75%), #f1ebe0`
+        element("frame").classList.add("glow")
+    }
     if (typeof message.fullscreen === "boolean") {
         fullscreen = message.fullscreen
         document.documentElement.classList.toggle("fullscreen", fullscreen)
