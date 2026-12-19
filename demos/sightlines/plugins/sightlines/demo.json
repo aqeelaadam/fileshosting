@@ -1,0 +1,9 @@
+{
+    "name": "Sightlines",
+    "type": "instrument",
+    "tagline": "A resonant harmonic-filter instrument, running in your browser.",
+    "width": 792,
+    "height": 748,
+    "colors": {"ground": "#1c0d09", "panel": "#3b1c12", "text": "#f0ece4", "accent": "#d87e50"},
+    "buyUrl": "https://aqeelaadamsound.com/b/sightlines"
+}

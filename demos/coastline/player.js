@@ -1,0 +1,362 @@
+// Runs one plug-in's demo: its module.wasm in an AudioWorklet (clap-host-worklet.js, from the kit's test host), its
+// editor in an iframe, and the notes, sound, transport and messages between them. demo.json says what it is:
+// "type" is "instrument" or "effect", and "transport" whether it needs a play button and a tempo.
+
+const pluginId = new URLSearchParams(location.search).get("plugin")?.replace(/[^a-z0-9-]/g, "") || document.body.dataset.plugin
+const folder = `plugins/${pluginId}`
+const element = id => document.getElementById(id)
+const editor = element("editor")
+
+let context = null
+let host = null
+let output = null
+let size = {width: 0, height: 0}
+let demo = null
+let editorReady = false
+
+// --- Page ------------------------------------------------------------------
+
+function notice(text) { element("notice").textContent = text }
+
+function fail(error) {
+    console.error(error)
+    element("start").hidden = false
+    element("start").disabled = true
+    element("progress").hidden = true
+    element("startLabel").textContent = "The demo could not start"
+    notice(String(error?.message ?? error).split("\n")[0])
+}
+
+function fitWindow() {
+    const stage = element("stage")
+    const availableWidth = stage.clientWidth - 40
+    const availableHeight = window.innerHeight - document.querySelector("header").offsetHeight - document.querySelector("footer").offsetHeight
+    // nb: Never larger than the editor's own size, where it is sharpest, and never too small to use.
+    const scale = Math.min(1, availableWidth / size.width, Math.max(0.5, availableHeight / size.height))
+    editor.style.width = `${size.width}px`
+    editor.style.height = `${size.height}px`
+    editor.style.transform = `scale(${scale})`
+    element("window").style.width = `${size.width * scale}px`
+    element("window").style.height = `${size.height * scale}px`
+}
+
+// The editor's copy of the plug-in gets what the sound engine gets, to show it.
+function toEditor(message) {
+    if (editorReady) editor.contentWindow?.postMessage(message, "*")
+}
+
+function setPressed(button, pressed) { button.setAttribute("aria-pressed", String(pressed)) }
+
+function isPressed(button) { return button.getAttribute("aria-pressed") === "true" }
+
+function setWindowSize(width, height) {
+    size = {width, height}
+    fitWindow()
+}
+
+// --- Notes -----------------------------------------------------------------
+
+const computerKeys = "awsedftgyhujk"
+const heldKeys = new Map()
+let octave = 4
+
+function sendMidi(message) {
+    host?.port.postMessage({type: "midi", data: message})
+    toEditor({midi: message})
+}
+
+function handleKey({down, key, code, repeat, modified}) {
+    const name = key.toLowerCase()
+    // nb: A Mac browser doesn't say when keys go up while Cmd is down.
+    if (name === "meta") releaseKeys()
+    // nb: Held keys go by code, since Option or Shift pressed meanwhile changes the character that goes up.
+    if (!down) {
+        if (heldKeys.has(code)) sendMidi([0x80, heldKeys.get(code), 0])
+        heldKeys.delete(code)
+        return
+    }
+    if (repeat || modified || !host || demo.type === "effect") return
+    if (name === "z") octave = Math.max(0, octave - 1)
+    if (name === "x") octave = Math.min(8, octave + 1)
+    const index = computerKeys.indexOf(name)
+    if (name.length !== 1 || index < 0 || heldKeys.has(code)) return
+    const note = 12 * (octave + 1) + index
+    if (note > 127) return
+    heldKeys.set(code, note)
+    sendMidi([0x90, note, 100])
+}
+
+// Keys are released when the window they were pressed in loses the focus: it won't hear them go up.
+function releaseKeys() {
+    for (const note of heldKeys.values()) sendMidi([0x80, note, 0])
+    heldKeys.clear()
+}
+
+function stopNotes() {
+    releaseKeys()
+    for (let channel = 0; channel < 16; channel++) sendMidi([0xb0 | channel, 120, 0])
+}
+
+async function connectMidi() {
+    // nb: Safari has no Web MIDI.
+    if (!navigator.requestMIDIAccess) return
+    try {
+        const access = await navigator.requestMIDIAccess()
+        const listen = () => {
+            for (const input of access.inputs.values())
+                input.onmidimessage = ({data}) => {
+                    if (data[0] < 0xf0) sendMidi([data[0], data[1] ?? 0, data[2] ?? 0])
+                }
+        }
+        listen()
+        access.onstatechange = listen
+    } catch {
+        // The visitor said no: the other ways to play remain.
+    }
+}
+
+// --- Source: what an effect processes --------------------------------------
+// TODO: Add the demo loops. Put them in plugins/<id>/loops and list them in demo.json, the first being the one the demo
+// opens with: "loops": [{"name": "Felt piano", "file": "felt-piano.m4a"}]. Until then there is only the visitor's file.
+
+const maxSourceSeconds = 120
+let sourceInput = null
+let sound = null
+let player = null
+let startedAt = 0
+let resumeAt = 0
+
+function fillSources() {
+    const options = (demo.loops ?? []).map((loop, index) => new Option(`Demo loop: ${loop.name}`, `loop:${index}`))
+    if (options.length === 0) {
+        options.push(new Option("No demo loops yet", "", true, true))
+        options[0].disabled = true
+    }
+    element("source").replaceChildren(...options, new Option("Your own file…", "pick"))
+}
+
+async function loadSource(bytes) {
+    const decoded = await context.decodeAudioData(bytes)
+    const channelCount = Math.min(2, decoded.numberOfChannels)
+    const frames = Math.min(decoded.length, maxSourceSeconds * decoded.sampleRate)
+    pauseSource()
+    resumeAt = 0
+    sound = new AudioBuffer({numberOfChannels: channelCount, length: frames, sampleRate: decoded.sampleRate})
+    const channels = []
+    for (let channel = 0; channel < channelCount; channel++) {
+        channels.push(decoded.getChannelData(channel).slice(0, frames))
+        sound.copyToChannel(channels[channel], channel)
+    }
+    toEditor({sound: {rate: sound.sampleRate, channels}})
+}
+
+function playSource() {
+    if (!sound || player) return
+    player = new AudioBufferSourceNode(context, {buffer: sound, loop: true})
+    player.connect(sourceInput)
+    player.start(0, resumeAt)
+    startedAt = context.currentTime - resumeAt
+    setPressed(element("play"), true)
+    toEditor({play: {playing: true, seconds: resumeAt}})
+    showMeter()
+}
+
+function pauseSource() {
+    if (!player) return
+    player.stop()
+    player.disconnect()
+    player = null
+    resumeAt = (context.currentTime - startedAt) % sound.duration
+    setPressed(element("play"), false)
+    toEditor({play: {playing: false, seconds: resumeAt}})
+}
+
+async function chooseSource() {
+    const choice = element("source").value
+    if (choice === "pick") return element("sourceFile").click()
+    if (!choice.startsWith("loop:")) return
+    const wasPlaying = player !== null
+    const loop = demo.loops[Number(choice.slice(5))]
+    await loadSource(await (await fetchOk(`${folder}/loops/${loop.file}`)).arrayBuffer())
+    if (wasPlaying) playSource()
+}
+
+async function useOwnFile(file) {
+    try {
+        await loadSource(await file.arrayBuffer())
+    } catch {
+        return notice(`${file.name} could not be read as a sound file.`)
+    }
+    notice("")
+    element("source").querySelector("[value=own]")?.remove()
+    element("source").add(new Option(file.name, "own", true, true), element("source").options[element("source").length - 1])
+    playSource()
+}
+
+function showMeter() {
+    const bars = [...element("meter").children]
+    const spectrum = new Uint8Array(sourceInput.frequencyBinCount)
+    const draw = () => {
+        sourceInput.getByteFrequencyData(spectrum)
+        // nb: A bar for each two octaves or so, from 60 Hz up.
+        bars.forEach((bar, index) => {
+            const low = Math.max(1, Math.round(60 * 5 ** index / context.sampleRate * sourceInput.fftSize))
+            const high = Math.max(low + 1, Math.round(60 * 5 ** (index + 1) / context.sampleRate * sourceInput.fftSize))
+            bar.style.transform = `scaleY(${player ? Math.max(0.08, Math.max(...spectrum.subarray(low, high)) / 255) : 0.08})`
+        })
+        if (player) requestAnimationFrame(draw)
+    }
+    draw()
+}
+
+// --- Transport: for a sequencer, which plays along with a host ---------------
+
+function sendTransport() {
+    const bpm = Math.min(240, Math.max(40, Number(element("tempo").value) || 120))
+    const transport = {playing: isPressed(element("transport")), bpm}
+    host?.port.postMessage({type: "transport", ...transport})
+    toEditor({transport})
+}
+
+// --- Sound -----------------------------------------------------------------
+
+function updateVolume() {
+    if (!output) return
+    const volume = isPressed(element("mute")) ? 0 : Number(element("volume").value) ** 2
+    output.gain.setTargetAtTime(volume, context.currentTime, 0.015)
+}
+
+function handleHost(message) {
+    switch (message.type) {
+        case "loaded":
+            host.port.postMessage({type: "openGui"})
+            break
+        case "gui":
+            setWindowSize(message.width, message.height)
+            editor.src = `${folder}${message.uri}`
+            break
+        case "resize":
+            setWindowSize(message.width, message.height)
+            break
+        case "send":
+            editor.contentWindow?.postMessage(message.bytes, "*", [message.bytes])
+            break
+        case "error":
+            fail(new Error(message.message))
+            break
+    }
+}
+
+function handleEditor(message) {
+    switch (message.type) {
+        case "progress":
+            if (message.phase === "module" && message.total > 0) element("progress").value = message.loaded / message.total
+            break
+        case "ready":
+            editorReady = true
+            element("start").hidden = true
+            element("play").disabled = false
+            element("transport").disabled = false
+            sendTransport()
+            if (demo.loops?.length > 0) chooseSource().catch(error => notice(error.message))
+            editor.focus()
+            break
+        case "key": handleKey(message); break
+        case "blur": releaseKeys(); break
+        case "notice": notice(message.message); break
+        case "error": fail(new Error(message.message)); break
+    }
+}
+
+async function start() {
+    element("start").disabled = true
+    element("startLabel").textContent = "Loading"
+    element("progress").hidden = false
+    if (!window.AudioWorkletNode || !window.OffscreenCanvas) throw new Error("This browser is too old for the demo. Try a current Chrome, Firefox or Safari.")
+
+    // nb: Made during the click, or the browser keeps it silent.
+    context = new AudioContext({latencyHint: "interactive"})
+    await Promise.all([context.resume(), context.audioWorklet.addModule("clap-host-worklet.js")])
+    host = new AudioWorkletNode(context, "clap-host", {numberOfInputs: demo.type === "effect" ? 1 : 0, numberOfOutputs: 1, outputChannelCount: [2]})
+    host.port.onmessage = event => handleHost(event.data)
+    host.onprocessorerror = () => fail(new Error("The sound engine stopped."))
+    output = new GainNode(context, {gain: 0})
+    host.connect(output).connect(context.destination)
+    updateVolume()
+    if (demo.type === "effect") {
+        sourceInput = new AnalyserNode(context, {fftSize: 1024})
+        sourceInput.connect(host)
+    }
+
+    const bytes = await moduleBytes
+    host.port.postMessage({type: "load", bytes}, [bytes])
+    connectMidi()
+}
+
+async function fetchOk(url) {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`${url} could not be loaded (${response.status}).`)
+    return response
+}
+
+// --- Start -----------------------------------------------------------------
+
+// nb: On a product page the store shows the name, the price and the buy button around the demo, so the page leaves
+// its own out.
+document.body.classList.toggle("embedded", window.self !== window.top)
+
+const moduleBytes = fetchOk(`${folder}/module.wasm`).then(response => response.arrayBuffer())
+moduleBytes.catch(fail)
+
+element("start").addEventListener("click", () => start().catch(fail))
+element("stop").addEventListener("click", stopNotes)
+element("volume").addEventListener("input", updateVolume)
+element("mute").addEventListener("click", event => {
+    setPressed(event.target, !isPressed(event.target))
+    updateVolume()
+})
+element("source").addEventListener("change", () => chooseSource().catch(error => notice(error.message)))
+element("sourceFile").addEventListener("change", event => {
+    if (event.target.files.length > 0) useOwnFile(event.target.files[0])
+    event.target.value = ""
+})
+element("play").addEventListener("click", () => {
+    if (player) pauseSource()
+    else if (sound) playSource()
+    else element("sourceFile").click()
+})
+element("transport").addEventListener("click", () => {
+    setPressed(element("transport"), !isPressed(element("transport")))
+    sendTransport()
+})
+element("tempo").addEventListener("input", sendTransport)
+window.addEventListener("resize", fitWindow)
+window.addEventListener("blur", releaseKeys)
+for (const type of ["keydown", "keyup"])
+    window.addEventListener(type, event => {
+        if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return
+        handleKey({down: type === "keydown", key: event.key, code: event.code, repeat: event.repeat,
+            modified: event.metaKey || event.ctrlKey || event.altKey})
+    })
+window.addEventListener("message", event => {
+    if (event.source !== editor.contentWindow) return
+    if (event.data instanceof ArrayBuffer) host?.port.postMessage({type: "receive", bytes: event.data}, [event.data])
+    else if (event.data?.demo) handleEditor(event.data.demo)
+})
+
+try {
+    demo = await (await fetchOk(`${folder}/demo.json`)).json()
+    document.title = `${demo.name} web demo`
+    element("name").textContent = demo.name
+    element("hint").textContent = demo.hint
+    element("sourceControls").hidden = demo.type !== "effect"
+    element("transportControls").hidden = !demo.transport
+    element("stop").hidden = demo.type === "effect"
+    if (demo.type === "effect") fillSources()
+    for (const [name, color] of Object.entries(demo.colors ?? {})) document.documentElement.style.setProperty(`--${name}`, color)
+    if (demo.buyUrl) element("buy").href = demo.buyUrl
+    else element("buy").hidden = true
+    setWindowSize(demo.width, demo.height)
+} catch (error) {
+    fail(error)
+}

@@ -1,0 +1,11 @@
+{
+    "name": "Coastline",
+    "type": "effect",
+    "tagline": "A sustainer and freeze effect, running in your browser.",
+    "hint": "Choose a sound as the source and press play. Coastline catches the sound when it gets loud enough, and sustains it.",
+    "width": 800,
+    "height": 580,
+    "buyUrl": "https://aqeelaadamsound.com/b/coastline",
+    "colors": {"ground": "#1c141f", "panel": "#3b2b40", "text": "#fef6ea", "accent": "#fef6ea"},
+    "loops": [{"name": "OB-6 jam", "file": "ob6-jam.m4a"}]
+}

@@ -1,0 +1,11 @@
+{
+    "name": "Weeping Wall",
+    "type": "effect",
+    "tagline": "A looping delay, running in your browser.",
+    "hint": "Choose a sound as the source and press play. Weeping Wall records a loop each time the sound gets louder than the threshold.",
+    "width": 768,
+    "height": 580,
+    "buyUrl": "https://aqeelaadamsound.com/b/weeping-wall",
+    "colors": {"ground": "#151f1e", "panel": "#2a3c3a", "text": "#fdfce8", "accent": "#eac78c"},
+    "loops": [{"name": "OB-6 jam", "file": "ob6-jam.m4a"}]
+}

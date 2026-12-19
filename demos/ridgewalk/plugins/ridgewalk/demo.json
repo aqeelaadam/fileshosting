@@ -1,0 +1,11 @@
+{
+    "name": "Ridgewalk",
+    "type": "effect",
+    "tagline": "A multi-layered looper, running in your browser.",
+    "hint": "Choose a sound as the source and press play. Ridgewalk starts recording when it gets loud enough.",
+    "width": 784,
+    "height": 580,
+    "buyUrl": "https://aqeelaadamsound.com/b/ridgewalk",
+    "colors": {"ground": "#1f1016", "panel": "#3c202a", "text": "#fdfce8", "accent": "#fdfce8"},
+    "loops": [{"name": "OB-6 jam", "file": "ob6-jam.m4a"}]
+}

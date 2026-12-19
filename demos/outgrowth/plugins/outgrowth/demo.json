@@ -1,0 +1,12 @@
+{
+    "name": "Outgrowth",
+    "type": "instrument",
+    "tagline": "A sample-based instrument, running in your browser.",
+    "width": 784,
+    "height": 764,
+    "colors": {"ground": "#151a1d", "panel": "#272e33", "text": "#eef0ec", "accent": "#8db6c7"},
+    "buyUrl": "https://aqeelaadamsound.com/b/outgrowth",
+    "presets": ["Endless Piano", "CRT Dreams", "Magnetics", "Beep Loop", "Dust"],
+    "startPreset": "Endless Piano",
+    "sampleBudgetBytes": 25000000
+}

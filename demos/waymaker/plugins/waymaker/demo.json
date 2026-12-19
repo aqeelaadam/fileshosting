@@ -1,0 +1,12 @@
+{
+    "name": "Waymaker",
+    "type": "instrument",
+    "transport": true,
+    "tagline": "A MIDI sequencer, running in your browser.",
+    "hint": "Press play at the top. Some presets play along with notes: use a MIDI keyboard, or the keys A W S E D F T G Y H U J K (Z and X change octave).",
+    "width": 784,
+    "height": 580,
+    "buyUrl": "https://aqeelaadamsound.com/b/waymaker",
+    "colors": {"ground": "#2b1511", "panel": "#7e4134", "text": "#fdfce8", "accent": "#fdfce8"},
+    "startPreset": "Phasing Loops"
+}

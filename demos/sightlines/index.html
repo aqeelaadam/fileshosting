@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Web demo</title>
+    <link rel="stylesheet" href="player.css">
+</head>
+<body>
+<header>
+    <div class="names">
+        <h1 id="name"></h1>
+        <p id="tagline"></p>
+    </div>
+    <div class="controls">
+        <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+        <button id="mute" type="button" aria-pressed="false">Mute</button>
+        <button id="stop" type="button" title="Stop every note">Stop notes</button>
+        <a id="buy" class="buy" target="_blank" rel="noopener">Get the plugin</a>
+    </div>
+</header>
+<main id="stage">
+    <div id="window">
+        <iframe id="editor" title="Plugin editor"></iframe>
+        <button id="start" type="button">
+            <span id="startLabel">Click to play</span>
+            <progress id="progress" max="1" value="0" hidden></progress>
+        </button>
+    </div>
+</main>
+<footer>
+    <p id="hint">Play with the on-screen keyboard, a MIDI keyboard, or the keys A W S E D F T G Y H U J K (Z and X change octave).</p>
+    <p id="small">This demo is made for a desktop browser with a larger window.</p>
+    <p id="notice" role="status"></p>
+</footer>
+<script type="module" src="player.js"></script>
+</body>
+</html>
