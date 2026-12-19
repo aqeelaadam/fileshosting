@@ -125,6 +125,7 @@ let sound = null
 let player = null
 let startedAt = 0
 let resumeAt = 0
+let sourceLoading = null
 
 function fillSources() {
     const options = (demo.loops ?? []).map((loop, index) => new Option(`Demo loop: ${loop.name}`, `loop:${index}`))
@@ -177,7 +178,12 @@ async function chooseSource() {
     if (!choice.startsWith("loop:")) return
     const wasPlaying = player !== null
     const loop = demo.loops[Number(choice.slice(5))]
-    await loadSource(await (await fetchOk(`${folder}/loops/${loop.file}`)).arrayBuffer())
+    sourceLoading = fetchOk(`${folder}/loops/${loop.file}`).then(response => response.arrayBuffer()).then(loadSource)
+    try {
+        await sourceLoading
+    } finally {
+        sourceLoading = null
+    }
     if (wasPlaying) playSource()
 }
 
@@ -323,6 +329,8 @@ element("sourceFile").addEventListener("change", event => {
 element("play").addEventListener("click", () => {
     if (player) pauseSource()
     else if (sound) playSource()
+    // nb: The demo loop is still downloading: play it once it's in, rather than asking for a file.
+    else if (sourceLoading) sourceLoading.then(playSource, error => notice(error.message))
     else element("sourceFile").click()
 })
 element("transport").addEventListener("click", () => {
