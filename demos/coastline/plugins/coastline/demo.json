@@ -7,5 +7,10 @@
     "height": 580,
     "buyUrl": "https://aqeelaadamsound.com/b/coastline",
     "colors": {"ground": "#1c141f", "panel": "#3b2b40", "text": "#fef6ea", "accent": "#fef6ea"},
-    "loops": [{"name": "OB-6 jam", "file": "ob6-jam.m4a"}]
+    "loops": [{"name": "OB-6 jam", "file": "ob6-jam.m4a"}],
+    "tips": [
+        {"title": "Freeze a moment", "text": "Set Hold time to Infinite and let the sound sustain forever."},
+        {"title": "Blend the engines", "text": "Balance Tide's additive tone against Glade's granular stretch."},
+        {"title": "Use your own sound", "text": "Pick \"Your own file…\" as the source and drop in a recording of yours."}
+    ]
 }

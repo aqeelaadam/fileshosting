@@ -13,6 +13,12 @@ let output = null
 let size = {width: 0, height: 0}
 let demo = null
 let editorReady = false
+// On a product page the demo sits in the store's iframe, and the page gives it the volume, the room and full screen.
+const embedded = window.self !== window.top
+const maxScale = 2
+let pageVolume = 0.8
+let pageViewportHeight = 0
+let fullscreen = false
 
 // --- Page ------------------------------------------------------------------
 
@@ -27,17 +33,67 @@ function fail(error) {
     notice(String(error?.message ?? error).split("\n")[0])
 }
 
+// nb: The editor is scaled with zoom, not a transform, so that it draws at the larger size and stays sharp.
 function fitWindow() {
     const stage = element("stage")
-    const availableWidth = stage.clientWidth - 40
-    const availableHeight = window.innerHeight - document.querySelector("header").offsetHeight - document.querySelector("footer").offsetHeight
-    // nb: Never larger than the editor's own size, where it is sharpest, and never too small to use.
-    const scale = Math.min(1, availableWidth / size.width, Math.max(0.5, availableHeight / size.height))
+    const stageStyle = getComputedStyle(stage)
+    const tipsBeside = fullscreen && !element("tips").hidden ? element("tips").offsetWidth + 32 : 0
+    const availableWidth = stage.clientWidth - parseFloat(stageStyle.paddingLeft) - parseFloat(stageStyle.paddingRight) - tipsBeside
+    const chrome = document.querySelector("header").offsetHeight + document.querySelector("footer").offsetHeight
+    let scale
+    if (!embedded) {
+        // nb: Never larger than the editor's own size, and never too small to use.
+        scale = Math.min(1, availableWidth / size.width, Math.max(0.5, (window.innerHeight - chrome) / size.height))
+    } else if (fullscreen) {
+        scale = Math.min(maxScale, availableWidth / size.width, (window.innerHeight - chrome - 48) / size.height)
+    } else {
+        // nb: As wide as the page's band, up to twice its own size, and no taller than the visitor's screen unless
+        // that would make it smaller than its own size.
+        const heightScale = pageViewportHeight > 0 ? (pageViewportHeight - chrome - 120) / size.height : maxScale
+        scale = Math.min(maxScale, availableWidth / size.width, Math.max(1, heightScale))
+    }
     editor.style.width = `${size.width}px`
     editor.style.height = `${size.height}px`
-    editor.style.transform = `scale(${scale})`
+    editor.style.zoom = String(scale)
     element("window").style.width = `${size.width * scale}px`
     element("window").style.height = `${size.height * scale}px`
+    reportHeight()
+}
+
+// --- Product page: the store's page around the demo ----------------------------
+
+function toPage(message) {
+    if (embedded) window.parent.postMessage({aasDemo: message}, "*")
+}
+
+// The page sizes its iframe to fit, except in full screen, where the demo has the whole screen.
+function reportHeight() {
+    if (!fullscreen) toPage({height: Math.ceil(document.body.getBoundingClientRect().height)})
+}
+
+function fromPage(message) {
+    if (typeof message.volume === "number") {
+        pageVolume = Math.min(1, Math.max(0, message.volume))
+        updateVolume()
+    }
+    if (typeof message.viewportHeight === "number") pageViewportHeight = message.viewportHeight
+    if (typeof message.fullscreen === "boolean") {
+        fullscreen = message.fullscreen
+        document.documentElement.classList.toggle("fullscreen", fullscreen)
+        element("fullscreen").textContent = fullscreen ? "Exit full screen" : "Full screen"
+    }
+    if (size.width > 0) fitWindow()
+}
+
+function showTips(tips) {
+    element("tips").hidden = tips.length === 0
+    element("tipList").replaceChildren(...tips.map(tip => {
+        const item = document.createElement("li")
+        const title = document.createElement("strong")
+        title.textContent = tip.title
+        item.append(title, tip.text)
+        return item
+    }))
 }
 
 // The editor's copy of the plug-in gets what the sound engine gets, to show it.
@@ -228,7 +284,8 @@ function sendTransport() {
 
 function updateVolume() {
     if (!output) return
-    const volume = isPressed(element("mute")) ? 0 : Number(element("volume").value) ** 2
+    // nb: On a product page its volume slider sets this, the same way it sets the page's recordings.
+    const volume = embedded ? pageVolume : isPressed(element("mute")) ? 0 : Number(element("volume").value) ** 2
     output.gain.setTargetAtTime(volume, context.currentTime, 0.015)
 }
 
@@ -264,7 +321,9 @@ function handleEditor(message) {
             element("play").disabled = false
             element("transport").disabled = false
             sendTransport()
-            if (demo.loops?.length > 0) chooseSource().catch(error => notice(error.message))
+            showSoundButton()
+            // nb: On a product page the visitor has already asked for the demo, so the first loop plays at once.
+            if (demo.loops?.length > 0) chooseSource().then(() => { if (embedded) playSource() }).catch(error => notice(error.message))
             editor.focus()
             break
         case "key": handleKey(message); break
@@ -280,9 +339,12 @@ async function start() {
     element("progress").hidden = false
     if (!window.AudioWorkletNode || !window.OffscreenCanvas) throw new Error("This browser is too old for the demo. Try a current Chrome, Firefox or Safari.")
 
-    // nb: Made during the click, or the browser keeps it silent.
+    // nb: Made during the click, or the browser keeps it silent. On a product page it starts without one here, the page's
+    // own Start button having been the click; a browser that still holds the sound back gets a "Turn on the sound" button.
     context = new AudioContext({latencyHint: "interactive"})
-    await Promise.all([context.resume(), context.audioWorklet.addModule("clap-host-worklet.js")])
+    context.onstatechange = showSoundButton
+    context.resume().catch(() => {})
+    await context.audioWorklet.addModule("clap-host-worklet.js")
     host = new AudioWorkletNode(context, "clap-host", {numberOfInputs: demo.type === "effect" ? 1 : 0, numberOfOutputs: 1, outputChannelCount: [2]})
     host.port.onmessage = event => handleHost(event.data)
     host.onprocessorerror = () => fail(new Error("The sound engine stopped."))
@@ -299,6 +361,16 @@ async function start() {
     connectMidi()
 }
 
+function showSoundButton() {
+    if (!editorReady) return
+    const held = context.state !== "running"
+    element("start").hidden = !held
+    if (!held) return
+    element("start").disabled = false
+    element("progress").hidden = true
+    element("startLabel").textContent = "Turn on the sound"
+}
+
 async function fetchOk(url) {
     const response = await fetch(url)
     if (!response.ok) throw new Error(`${url} could not be loaded (${response.status}).`)
@@ -309,12 +381,15 @@ async function fetchOk(url) {
 
 // nb: On a product page the store shows the name, the price and the buy button around the demo, so the page leaves
 // its own out.
-document.body.classList.toggle("embedded", window.self !== window.top)
+document.documentElement.classList.toggle("embedded", embedded)
+element("fullscreen").hidden = !embedded
+if (embedded) new ResizeObserver(reportHeight).observe(document.body)
 
 const moduleBytes = fetchOk(`${folder}/module.wasm`).then(response => response.arrayBuffer())
 moduleBytes.catch(fail)
 
-element("start").addEventListener("click", () => start().catch(fail))
+element("start").addEventListener("click", () => context ? context.resume().catch(() => {}) : start().catch(fail))
+element("fullscreen").addEventListener("click", () => toPage({fullscreen: !fullscreen}))
 element("stop").addEventListener("click", stopNotes)
 element("volume").addEventListener("input", updateVolume)
 element("mute").addEventListener("click", event => {
@@ -347,6 +422,7 @@ for (const type of ["keydown", "keyup"])
             modified: event.metaKey || event.ctrlKey || event.altKey})
     })
 window.addEventListener("message", event => {
+    if (embedded && event.source === window.parent && event.data?.aasPage) return fromPage(event.data.aasPage)
     if (event.source !== editor.contentWindow) return
     if (event.data instanceof ArrayBuffer) host?.port.postMessage({type: "receive", bytes: event.data}, [event.data])
     else if (event.data?.demo) handleEditor(event.data.demo)
@@ -360,11 +436,14 @@ try {
     element("sourceControls").hidden = demo.type !== "effect"
     element("transportControls").hidden = !demo.transport
     element("stop").hidden = demo.type === "effect"
+    element("keysHint").hidden = demo.type !== "instrument" || Boolean(demo.transport)
+    showTips(demo.tips ?? [])
     if (demo.type === "effect") fillSources()
     for (const [name, color] of Object.entries(demo.colors ?? {})) document.documentElement.style.setProperty(`--${name}`, color)
     if (demo.buyUrl) element("buy").href = demo.buyUrl
     else element("buy").hidden = true
     setWindowSize(demo.width, demo.height)
+    if (embedded) start().catch(fail)
 } catch (error) {
     fail(error)
 }

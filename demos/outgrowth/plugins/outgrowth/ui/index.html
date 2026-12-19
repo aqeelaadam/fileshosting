@@ -41,7 +41,9 @@
         }), true)
     window.addEventListener("blur", () => toPlayer({type: "blur"}))
     window.addEventListener("message", event => {
-        if (event.source === window.parent && event.data?.showNote) ui.sendToModule(new Uint8Array([1, ...event.data.showNote]))
+        // nb: The player sends every MIDI message; this editor shows the notes (note on and off).
+        const note = event.data?.midi
+        if (event.source === window.parent && note && (note[0] & 0xe0) === 0x80) ui.sendToModule(new Uint8Array([1, ...note]))
     })
 
     // --- Samples -----------------------------------------------------------

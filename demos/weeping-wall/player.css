@@ -37,9 +37,14 @@ input[type="number"] { width: 72px; margin-left: 6px; }
 #meter { display: flex; gap: 3px; align-items: flex-end; height: 20px; }
 #meter i { width: 5px; height: 100%; border-radius: 1px; background: var(--live); transform: scaleY(0.08); transform-origin: bottom; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-#stage { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 0 20px; }
-#window { position: relative; overflow: hidden; border-radius: 6px; background: var(--panel); }
-iframe { display: block; border: 0; transform-origin: 0 0; }
+#stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 0 20px; }
+#window { flex: none; position: relative; overflow: hidden; border-radius: 6px; background: var(--panel); }
+iframe { display: block; border: 0; }
+#tips { width: 100%; max-width: 1100px; }
+#tips h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+#tipList { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+#tipList li { padding: 16px; border-radius: 12px; background: color-mix(in srgb, var(--text) 8%, transparent); font-size: 15px; line-height: 1.5; }
+#tipList strong { display: block; margin-bottom: 4px; font-weight: 600; }
 #start { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 0; display: flex; flex-direction: column; gap: 16px;
     align-items: center; justify-content: center; border-radius: 0; background: var(--panel); font-size: 16px; }
 #startLabel { display: inline-flex; align-items: center; min-height: 52px; padding: 0 30px; border-radius: 6px;
@@ -53,12 +58,24 @@ footer { display: grid; gap: 4px; padding: 10px 20px 14px; text-align: center; }
 #notice { color: var(--text); }
 #notice:empty { display: none; }
 [hidden] { display: none !important; }
-/* On a product page the store shows the name, the price and the buy button around the demo. */
-.embedded h1, .embedded .quiet, .embedded #tagline, .embedded .buy { display: none; }
-.embedded header { padding: 10px 16px; }
-.embedded .divided { border-left: 0; margin-left: 0; padding-left: 0; }
-.embedded #stage { padding: 0 16px; }
-.embedded footer { padding: 8px 16px 10px; }
+/* On a product page the demo sits straight on the page's band, which shows the name, the price, the buy button and the
+   volume; the page lends it the whole screen for full screen. */
+:root.embedded { color-scheme: normal; }
+.embedded select, .embedded input { color-scheme: dark; }
+.embedded body { min-height: 0; background: transparent; }
+.embedded:not(.fullscreen) h1, .embedded:not(.fullscreen) #tagline, .embedded:not(.fullscreen) #subtitle, .embedded .buy,
+.embedded .volume, .embedded #mute, .embedded #hint, .embedded #small { display: none; }
+.embedded header { padding: 0 0 16px; }
+.embedded:not(.fullscreen) .divided { border-left: 0; margin-left: 0; padding-left: 0; }
+.embedded #stage { padding: 0; }
+.embedded #window { box-shadow: 0 16px 32px rgba(0, 0, 0, 0.25); }
+.embedded footer { padding: 12px 0 0; }
+.embedded footer:has(#notice:empty) { display: none; }
+.fullscreen body { min-height: 100vh; padding: 0 24px 24px; }
+.fullscreen header { padding: 16px 0; }
+.fullscreen #stage { flex-direction: row; justify-content: center; gap: 32px; }
+.fullscreen #tips { flex: 0 0 300px; max-width: 300px; }
+.fullscreen #tipList { grid-template-columns: 1fr; }
 @media (max-width: 700px) {
     #hint { display: none; }
     #small { display: block; }

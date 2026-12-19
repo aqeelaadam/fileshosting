@@ -5,5 +5,11 @@
     "width": 792,
     "height": 748,
     "colors": {"ground": "#1c0d09", "panel": "#3b1c12", "text": "#f0ece4", "accent": "#d87e50"},
-    "buyUrl": "https://aqeelaadamsound.com/b/sightlines"
+    "buyUrl": "https://aqeelaadamsound.com/b/sightlines",
+    "hint": "Play with the on-screen keyboard, a MIDI keyboard, or the keys A W S E D F T G Y H U J K (Z and X change octave).",
+    "tips": [
+        {"title": "Play a chord", "text": "Hold a few keys, on screen, on a MIDI keyboard or with your computer's keys."},
+        {"title": "Retune the harmonics", "text": "In Tuning, turn Ratio and Warp to move the bands away from the natural overtones."},
+        {"title": "Try the presets", "text": "Step through the presets at the top to hear what else it can do."}
+    ]
 }

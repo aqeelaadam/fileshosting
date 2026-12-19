@@ -7,5 +7,10 @@
     "height": 580,
     "buyUrl": "https://aqeelaadamsound.com/b/ridgewalk",
     "colors": {"ground": "#1f1016", "panel": "#3c202a", "text": "#fdfce8", "accent": "#fdfce8"},
-    "loops": [{"name": "OB-6 jam", "file": "ob6-jam.m4a"}]
+    "loops": [{"name": "OB-6 jam", "file": "ob6-jam.m4a"}],
+    "tips": [
+        {"title": "Catch the phrase", "text": "Turn Threshold down, so Ridgewalk starts recording as soon as the loop plays."},
+        {"title": "Change the walk", "text": "Pick another Movement, and set its Time, to change how the loopers travel."},
+        {"title": "Soften it", "text": "Turn up Blur and Size for a wider, gentler wash."}
+    ]
 }

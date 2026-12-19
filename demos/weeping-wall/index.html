@@ -10,7 +10,7 @@
 <header>
     <div class="controls">
         <h1 id="name"></h1>
-        <span class="quiet">Browser demo</span>
+        <span id="subtitle" class="quiet">Browser demo</span>
         <div id="sourceControls" class="controls divided" hidden>
             <label for="source">Source</label>
             <select id="source"></select>
@@ -22,12 +22,14 @@
             <button id="transport" class="round" type="button" aria-label="Play the sequence" aria-pressed="false" disabled><span class="playIcon"></span></button>
             <label>Tempo <input id="tempo" type="number" min="40" max="240" step="1" value="120"></label>
         </div>
+        <span id="keysHint" class="quiet" hidden>Play with a MIDI controller, or the keys A to K (Z and X change octave)</span>
     </div>
     <div class="controls">
         <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8"></label>
         <button id="mute" type="button" aria-pressed="false">Mute</button>
         <button id="stop" type="button" title="Stop every note">Stop notes</button>
         <a id="buy" class="buy" target="_blank" rel="noopener">Get the plugin</a>
+        <button id="fullscreen" type="button" hidden>Full screen</button>
     </div>
 </header>
 <main id="stage">
@@ -38,6 +40,10 @@
             <progress id="progress" max="1" value="0" hidden></progress>
         </button>
     </div>
+    <aside id="tips" aria-labelledby="tipsHeading" hidden>
+        <h2 id="tipsHeading">Things to try</h2>
+        <ol id="tipList"></ol>
+    </aside>
 </main>
 <footer>
     <p id="hint"></p>

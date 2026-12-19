@@ -6,30 +6,47 @@
     <title>Web demo</title>
     <link rel="stylesheet" href="player.css">
 </head>
-<body>
+<body data-plugin="sightlines">
 <header>
-    <div class="names">
+    <div class="controls">
         <h1 id="name"></h1>
-        <p id="tagline"></p>
+        <span id="subtitle" class="quiet">Browser demo</span>
+        <div id="sourceControls" class="controls divided" hidden>
+            <label for="source">Source</label>
+            <select id="source"></select>
+            <button id="play" class="round" type="button" aria-label="Play the source" aria-pressed="false" disabled><span class="playIcon"></span></button>
+            <div id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <input id="sourceFile" type="file" accept="audio/*" hidden>
+        </div>
+        <div id="transportControls" class="controls divided" hidden>
+            <button id="transport" class="round" type="button" aria-label="Play the sequence" aria-pressed="false" disabled><span class="playIcon"></span></button>
+            <label>Tempo <input id="tempo" type="number" min="40" max="240" step="1" value="120"></label>
+        </div>
+        <span id="keysHint" class="quiet" hidden>Play with a MIDI controller, or the keys A to K (Z and X change octave)</span>
     </div>
     <div class="controls">
         <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8"></label>
         <button id="mute" type="button" aria-pressed="false">Mute</button>
         <button id="stop" type="button" title="Stop every note">Stop notes</button>
         <a id="buy" class="buy" target="_blank" rel="noopener">Get the plugin</a>
+        <button id="fullscreen" type="button" hidden>Full screen</button>
     </div>
 </header>
 <main id="stage">
     <div id="window">
         <iframe id="editor" title="Plugin editor"></iframe>
         <button id="start" type="button">
-            <span id="startLabel">Click to play</span>
+            <span id="startLabel">Click to start</span>
             <progress id="progress" max="1" value="0" hidden></progress>
         </button>
     </div>
+    <aside id="tips" aria-labelledby="tipsHeading" hidden>
+        <h2 id="tipsHeading">Things to try</h2>
+        <ol id="tipList"></ol>
+    </aside>
 </main>
 <footer>
-    <p id="hint">Play with the on-screen keyboard, a MIDI keyboard, or the keys A W S E D F T G Y H U J K (Z and X change octave).</p>
+    <p id="hint"></p>
     <p id="small">This demo is made for a desktop browser with a larger window.</p>
     <p id="notice" role="status"></p>
 </footer>

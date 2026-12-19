@@ -8,5 +8,10 @@
     "height": 580,
     "buyUrl": "https://aqeelaadamsound.com/b/waymaker",
     "colors": {"ground": "#2b1511", "panel": "#7e4134", "text": "#fdfce8", "accent": "#fdfce8"},
-    "startPreset": "Phasing Loops"
+    "startPreset": "Phasing Loops",
+    "tips": [
+        {"title": "Press play", "text": "Start the sequence with the play button above, then try another tempo."},
+        {"title": "Chain sequencers", "text": "Chain a Brownian sequencer into Chord, then add some Probability."},
+        {"title": "Change the scale", "text": "Pick another scale under Scale to recolor the whole sequence."}
+    ]
 }

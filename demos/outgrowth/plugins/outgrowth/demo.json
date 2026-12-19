@@ -8,5 +8,11 @@
     "buyUrl": "https://aqeelaadamsound.com/b/outgrowth",
     "presets": ["Endless Piano", "CRT Dreams", "Magnetics", "Beep Loop", "Dust"],
     "startPreset": "Endless Piano",
-    "sampleBudgetBytes": 25000000
+    "sampleBudgetBytes": 25000000,
+    "hint": "Play with the on-screen keyboard, a MIDI keyboard, or the keys A W S E D F T G Y H U J K (Z and X change octave).",
+    "tips": [
+        {"title": "Play a chord", "text": "Hold a few keys, on screen, on a MIDI keyboard or with your computer's keys."},
+        {"title": "Switch engines", "text": "Click Retain to try the other engines on the same sample."},
+        {"title": "Try the presets", "text": "Step through the presets with the arrows beside Endless Piano."}
+    ]
 }
