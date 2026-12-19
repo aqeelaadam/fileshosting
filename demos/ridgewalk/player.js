@@ -17,6 +17,9 @@ let editorReady = false
 const embedded = window.self !== window.top
 const maxScale = 2
 let pageVolume = 0.8
+// nb: Only Chromium browsers zoom an iframe's page, so that the editor draws at the larger size and stays sharp. Safari
+// (every iPhone and iPad browser) and Firefox zoom only its box, so there it's scaled with a transform.
+const zoomScalesEditor = "userAgentData" in navigator
 let pageViewportHeight = 0
 let fullscreen = false
 
@@ -37,7 +40,7 @@ function fail(error) {
 function fitWindow() {
     const stage = element("stage")
     const stageStyle = getComputedStyle(stage)
-    const tipsBeside = fullscreen && !element("tips").hidden ? element("tips").offsetWidth + 32 : 0
+    const tipsBeside = stageStyle.flexDirection === "row" && !element("tips").hidden ? element("tips").offsetWidth + 32 : 0
     const frameStyle = getComputedStyle(element("frame"))
     const framePadding = parseFloat(frameStyle.paddingLeft) + parseFloat(frameStyle.paddingRight)
     const availableWidth = stage.clientWidth - parseFloat(stageStyle.paddingLeft) - parseFloat(stageStyle.paddingRight) - tipsBeside - framePadding
@@ -56,7 +59,8 @@ function fitWindow() {
     }
     editor.style.width = `${size.width}px`
     editor.style.height = `${size.height}px`
-    editor.style.zoom = String(scale)
+    editor.style.zoom = zoomScalesEditor ? String(scale) : ""
+    editor.style.transform = zoomScalesEditor ? "" : `scale(${scale})`
     element("window").style.width = `${size.width * scale}px`
     element("window").style.height = `${size.height * scale}px`
     reportHeight()
@@ -351,6 +355,8 @@ async function start() {
 
     // nb: Made during the click, or the browser keeps it silent. On a product page it starts without one here, the page's
     // own Start button having been the click; a browser that still holds the sound back gets a "Turn on the sound" button.
+    // nb: iOS mutes web audio while the phone is on silent, unless the page plays like a media player.
+    if (navigator.audioSession) navigator.audioSession.type = "playback"
     context = new AudioContext({latencyHint: "interactive"})
     context.onstatechange = showSoundButton
     context.resume().catch(() => {})
