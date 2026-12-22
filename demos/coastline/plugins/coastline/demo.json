@@ -8,9 +8,9 @@
     "buyUrl": "https://aqeelaadamsound.com/b/coastline",
     "colors": {"ground": "#1c141f", "panel": "#3b2b40", "text": "#fef6ea", "accent": "#fef6ea"},
     "loops": [
+        {"name": "Piano", "file": "piano.m4a", "loopStart": 0.25, "loopSeconds": 23.414625},
         {"name": "Piano chords", "file": "piano-chords.m4a", "loopStart": 0.25, "loopSeconds": 27.4285625},
         {"name": "Strings", "file": "strings.m4a", "loopStart": 0.25, "loopSeconds": 21.6},
-        {"name": "Piano", "file": "piano.m4a", "loopStart": 0.25, "loopSeconds": 23.414625},
         {"name": "Guitar", "file": "guitar.m4a", "loopStart": 0.25, "loopSeconds": 27.4285625},
         {"name": "Marimba", "file": "marimba.m4a", "loopStart": 0.25, "loopSeconds": 12.467541666666667},
         {"name": "Synth", "file": "synth.m4a", "loopStart": 0.25, "loopSeconds": 16.0}

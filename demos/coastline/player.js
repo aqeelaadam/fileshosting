@@ -1,6 +1,7 @@
 // Runs one plug-in's demo: its module.wasm in an AudioWorklet (clap-host-worklet.js, from the kit's test host), its
 // editor in an iframe, and the notes, sound, transport and messages between them. demo.json says what it is:
-// "type" is "instrument" or "effect", and "transport" whether it needs a play button and a tempo.
+// "type" is "instrument" or "effect", and "transport" whether it needs a play button and a tempo. "tempo" is the one it
+// starts at, 120 if it has none.
 
 import { playerFrame } from "./player-code.js"
 
@@ -474,6 +475,7 @@ try {
     element("hint").textContent = demo.hint
     element("sourceControls").hidden = demo.type !== "effect"
     element("transportControls").hidden = !demo.transport
+    if (demo.tempo) element("tempo").value = demo.tempo
     element("stop").hidden = demo.type === "effect"
     element("keysHint").hidden = demo.type !== "instrument" || Boolean(demo.transport)
     showTips(demo.tips ?? [])

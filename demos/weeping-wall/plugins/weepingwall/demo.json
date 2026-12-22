@@ -8,8 +8,8 @@
     "buyUrl": "https://aqeelaadamsound.com/b/weeping-wall",
     "colors": {"ground": "#151f1e", "panel": "#2a3c3a", "text": "#fdfce8", "accent": "#eac78c"},
     "loops": [
-        {"name": "Marimba", "file": "marimba.m4a", "loopStart": 0.25, "loopSeconds": 12.467541666666667},
         {"name": "Piano", "file": "piano.m4a", "loopStart": 0.25, "loopSeconds": 23.414625},
+        {"name": "Marimba", "file": "marimba.m4a", "loopStart": 0.25, "loopSeconds": 12.467541666666667},
         {"name": "Guitar", "file": "guitar.m4a", "loopStart": 0.25, "loopSeconds": 27.4285625},
         {"name": "Piano chords", "file": "piano-chords.m4a", "loopStart": 0.25, "loopSeconds": 27.4285625},
         {"name": "Strings", "file": "strings.m4a", "loopStart": 0.25, "loopSeconds": 21.6},
