@@ -197,6 +197,13 @@ let player = null
 let startedAt = 0
 let resumeAt = 0
 let sourceLoading = null
+// nb: The source fades in and out, so playing, pausing and changing it never clicks. A fade-out has a node of its own,
+// so it starts from wherever a fade-in got to. Each is set a little ahead, since the page's currentTime can lag what the
+// browser is playing (Firefox): a fade set for a moment already played would start partway, with a jump.
+const fadeInSeconds = 0.025
+const fadeOutSeconds = 0.15
+const aheadSeconds = 0.06
+let playerFadeOut = null
 
 function fillSources() {
     const options = (demo.loops ?? []).map((loop, index) => new Option(`Demo loop: ${loop.name}`, `loop:${index}`))
@@ -229,9 +236,14 @@ async function loadSource(bytes, loop = {}) {
 function playSource() {
     if (!sound || player) return
     player = new AudioBufferSourceNode(context, {buffer: sound, loop: true})
-    player.connect(sourceInput)
-    player.start(0, resumeAt)
-    startedAt = context.currentTime - resumeAt
+    const fadeIn = new GainNode(context, {gain: 0})
+    playerFadeOut = new GainNode(context)
+    player.connect(fadeIn).connect(playerFadeOut).connect(sourceInput)
+    const at = context.currentTime + aheadSeconds
+    fadeIn.gain.setValueAtTime(0, at)
+    fadeIn.gain.linearRampToValueAtTime(1, at + fadeInSeconds)
+    player.start(at, resumeAt)
+    startedAt = at - resumeAt
     setPressed(element("play"), true)
     toEditor({play: {playing: true, seconds: resumeAt}})
     showMeter()
@@ -239,10 +251,15 @@ function playSource() {
 
 function pauseSource() {
     if (!player) return
-    player.stop()
-    player.disconnect()
+    const fadeOut = playerFadeOut
+    const at = context.currentTime + aheadSeconds
+    fadeOut.gain.setValueAtTime(1, at)
+    fadeOut.gain.linearRampToValueAtTime(0, at + fadeOutSeconds)
+    player.onended = () => fadeOut.disconnect()
+    player.stop(at + fadeOutSeconds)
     player = null
-    resumeAt = (context.currentTime - startedAt) % sound.duration
+    playerFadeOut = null
+    resumeAt = (at - startedAt) % sound.duration
     setPressed(element("play"), false)
     toEditor({play: {playing: false, seconds: resumeAt}})
 }
