@@ -7,7 +7,14 @@
     "height": 580,
     "buyUrl": "https://aqeelaadamsound.com/b/weeping-wall",
     "colors": {"ground": "#151f1e", "panel": "#2a3c3a", "text": "#fdfce8", "accent": "#eac78c"},
-    "loops": [{"name": "OB-6 jam", "file": "ob6-jam.m4a"}],
+    "loops": [
+        {"name": "Marimba", "file": "marimba.m4a", "loopStart": 0.25, "loopSeconds": 12.467541666666667},
+        {"name": "Piano", "file": "piano.m4a", "loopStart": 0.25, "loopSeconds": 23.414625},
+        {"name": "Guitar", "file": "guitar.m4a", "loopStart": 0.25, "loopSeconds": 27.4285625},
+        {"name": "Piano chords", "file": "piano-chords.m4a", "loopStart": 0.25, "loopSeconds": 27.4285625},
+        {"name": "Strings", "file": "strings.m4a", "loopStart": 0.25, "loopSeconds": 21.6},
+        {"name": "Synth", "file": "synth.m4a", "loopStart": 0.25, "loopSeconds": 16.0}
+    ],
     "tips": [
         {"title": "Catch more loops", "text": "Turn Threshold down, so quieter moments start a loop too."},
         {"title": "Keep them going", "text": "Set Hold time to Infinite, and the loops play on after the source stops."},

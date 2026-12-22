@@ -1,0 +1,11 @@
+{
+    "name": "Wingbeats",
+    "type": "instrument",
+    "tagline": "A generative drum machine, running in your browser.",
+    "hint": "Press play at the top left. Try another preset, or click a Track's sample to swap it.",
+    "width": 1136,
+    "height": 768,
+    "buyUrl": "https://aqeelaadamsound.com/b/wingbeats",
+    "colors": {"ground": "#2b1703", "panel": "#593007", "text": "#f6f0e8", "accent": "#f6f0e8"},
+    "library": {"Kicks": 8, "Snares": 8, "Hats": 8, "Percussion": 8, "Toms": 4, "Textures": 5, "Breaks": ["Evil Ride 174 BPM", "Processed Ride 170 BPM"]}
+}

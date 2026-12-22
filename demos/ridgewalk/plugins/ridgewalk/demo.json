@@ -7,7 +7,14 @@
     "height": 580,
     "buyUrl": "https://aqeelaadamsound.com/b/ridgewalk",
     "colors": {"ground": "#1f1016", "panel": "#3c202a", "text": "#fdfce8", "accent": "#fdfce8"},
-    "loops": [{"name": "OB-6 jam", "file": "ob6-jam.m4a"}],
+    "loops": [
+        {"name": "Guitar", "file": "guitar.m4a", "loopStart": 0.25, "loopSeconds": 27.4285625},
+        {"name": "Synth", "file": "synth.m4a", "loopStart": 0.25, "loopSeconds": 16.0},
+        {"name": "Marimba", "file": "marimba.m4a", "loopStart": 0.25, "loopSeconds": 12.467541666666667},
+        {"name": "Piano", "file": "piano.m4a", "loopStart": 0.25, "loopSeconds": 23.414625},
+        {"name": "Piano chords", "file": "piano-chords.m4a", "loopStart": 0.25, "loopSeconds": 27.4285625},
+        {"name": "Strings", "file": "strings.m4a", "loopStart": 0.25, "loopSeconds": 21.6}
+    ],
     "tips": [
         {"title": "Catch the phrase", "text": "Turn Threshold down, so Ridgewalk starts recording as soon as the loop plays."},
         {"title": "Change the walk", "text": "Pick another Movement, and set its Time, to change how the loopers travel."},

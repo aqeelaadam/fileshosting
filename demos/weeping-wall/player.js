@@ -2,6 +2,8 @@
 // editor in an iframe, and the notes, sound, transport and messages between them. demo.json says what it is:
 // "type" is "instrument" or "effect", and "transport" whether it needs a play button and a tempo.
 
+import { playerFrame } from "./player-code.js"
+
 const pluginId = new URLSearchParams(location.search).get("plugin")?.replace(/[^a-z0-9-]/g, "") || document.body.dataset.plugin
 const folder = `plugins/${pluginId}`
 const element = id => document.getElementById(id)
@@ -205,16 +207,20 @@ function fillSources() {
     element("source").replaceChildren(...options, new Option("Your own file…", "pick"))
 }
 
-async function loadSource(bytes) {
+async function loadSource(bytes, loop = {}) {
     const decoded = await context.decodeAudioData(bytes)
     const channelCount = Math.min(2, decoded.numberOfChannels)
-    const frames = Math.min(decoded.length, maxSourceSeconds * decoded.sampleRate)
+    // nb: A demo loop made by scripts/make_loop.py plays from the middle of its file, so it goes round without a gap:
+    // the encoder's silence at either end never plays.
+    const start = Math.round((loop.loopStart ?? 0) * decoded.sampleRate)
+    const length = loop.loopSeconds ? Math.round(loop.loopSeconds * decoded.sampleRate) : decoded.length - start
+    const frames = Math.min(length, decoded.length - start, maxSourceSeconds * decoded.sampleRate)
     pauseSource()
     resumeAt = 0
     sound = new AudioBuffer({numberOfChannels: channelCount, length: frames, sampleRate: decoded.sampleRate})
     const channels = []
     for (let channel = 0; channel < channelCount; channel++) {
-        channels.push(decoded.getChannelData(channel).slice(0, frames))
+        channels.push(decoded.getChannelData(channel).slice(start, start + frames))
         sound.copyToChannel(channels[channel], channel)
     }
     toEditor({sound: {rate: sound.sampleRate, channels}})
@@ -247,7 +253,7 @@ async function chooseSource() {
     if (!choice.startsWith("loop:")) return
     const wasPlaying = player !== null
     const loop = demo.loops[Number(choice.slice(5))]
-    sourceLoading = fetchOk(`${folder}/loops/${loop.file}`).then(response => response.arrayBuffer()).then(loadSource)
+    sourceLoading = fetchOk(`${folder}/loops/${loop.file}`).then(response => response.arrayBuffer()).then(bytes => loadSource(bytes, loop))
     try {
         await sourceLoading
     } finally {
@@ -305,6 +311,7 @@ function updateVolume() {
 function handleHost(message) {
     switch (message.type) {
         case "loaded":
+            host.port.postMessage({type: "receive", bytes: playerFrame.slice().buffer})
             host.port.postMessage({type: "openGui"})
             break
         case "gui":

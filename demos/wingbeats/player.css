@@ -1,0 +1,99 @@
+/* --ground, --panel, --text and --accent can be set per product (colors in demo.json); --panel is the product's color
+   on the store. The rest follows the store's look: Avenir, 6px corners, semibold buttons, light primary buttons. */
+:root { color-scheme: dark; --ground: #1a151d; --panel: #332b38; --text: #f3efe8; --accent: #f3efe8; --live: #8fd19e;
+    --font: "Avenir Next", Avenir, "Nunito Sans", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--ground);
+    color: var(--text); font: 15px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+header { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; padding: 14px 20px; }
+h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; }
+p { margin: 0; }
+.names { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.quiet, #tagline, footer { color: color-mix(in srgb, var(--text) 72%, transparent); font-size: 14px; }
+footer { font-size: 13px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.divided { border-left: 1px solid color-mix(in srgb, var(--text) 18%, transparent); margin-left: 6px; padding-left: 18px; }
+label { font-size: 14px; }
+.volume { display: flex; gap: 8px; align-items: center; }
+.volume input { accent-color: var(--accent); width: 110px; }
+button, .buy { font: inherit; font-size: 14px; font-weight: 600; color: inherit; background: color-mix(in srgb, var(--text) 12%, transparent);
+    border: 0; border-radius: 6px; min-height: 36px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; text-decoration: none; }
+button:hover { background: color-mix(in srgb, var(--text) 20%, transparent); }
+button[aria-pressed="true"] { background: var(--accent); color: var(--ground); }
+.buy { background: var(--text); color: var(--ground); }
+.buy:hover { background: color-mix(in srgb, var(--text) 88%, var(--ground)); }
+select, input[type="number"] { font: inherit; font-size: 14px; color: inherit; min-height: 36px; padding: 0 10px; border-radius: 6px;
+    background: color-mix(in srgb, var(--text) 8%, transparent); border: 1px solid color-mix(in srgb, var(--text) 25%, transparent); }
+select { max-width: 240px; }
+option { background: var(--panel); color: var(--text); }
+input[type="number"] { width: 72px; margin-left: 6px; }
+.round, .round[aria-pressed="true"] { width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; display: grid;
+    place-items: center; background: var(--text); color: var(--ground); }
+.round:hover { background: color-mix(in srgb, var(--text) 88%, var(--ground)); }
+.round:disabled { opacity: 0.5; cursor: default; }
+.playIcon { width: 11px; height: 13px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); margin-left: 2px; }
+[aria-pressed="true"] .playIcon { clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); margin-left: 0; }
+#meter { display: flex; gap: 3px; align-items: flex-end; height: 20px; }
+#meter i { width: 5px; height: 100%; border-radius: 1px; background: var(--live); transform: scaleY(0.08); transform-origin: bottom; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+#stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 0 20px; }
+#frame { flex: none; border-radius: 14px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#frame.glow { padding: 14px; }
+#window { position: relative; overflow: hidden; border-radius: 6px; background: var(--panel); }
+iframe { display: block; border: 0; transform-origin: 0 0; }
+#tips { width: 100%; max-width: 1100px; }
+#tips h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+#tipList { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+#tipList li { padding: 16px; border-radius: 12px; background: color-mix(in srgb, var(--text) 8%, transparent); font-size: 15px; line-height: 1.5; }
+#tipList strong { display: block; margin-bottom: 4px; font-weight: 600; }
+#start { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 0; display: flex; flex-direction: column; gap: 16px;
+    align-items: center; justify-content: center; border-radius: 0; background: var(--panel); font-size: 16px; }
+#startLabel { display: inline-flex; align-items: center; min-height: 52px; padding: 0 30px; border-radius: 6px;
+    background: var(--text); color: var(--ground); }
+#start:hover #startLabel { background: color-mix(in srgb, var(--text) 88%, var(--ground)); }
+#start:disabled { cursor: default; }
+#start:disabled #startLabel { background: none; color: var(--text); min-height: 0; }
+progress { width: 220px; height: 4px; accent-color: var(--accent); }
+footer { display: grid; gap: 4px; padding: 10px 20px 14px; text-align: center; }
+#small { display: none; }
+#notice { color: var(--text); }
+#notice:empty { display: none; }
+[hidden] { display: none !important; }
+/* On a product page the demo sits straight on the page's band, which shows the name, the price, the buy button and the
+   volume; the page lends it the whole screen for full screen. */
+:root.embedded { color-scheme: normal; }
+.embedded select, .embedded input { color-scheme: dark; }
+.embedded body { min-height: 0; background: transparent; }
+.embedded:not(.fullscreen) h1, .embedded:not(.fullscreen) #tagline, .embedded:not(.fullscreen) #subtitle, .embedded .buy,
+.embedded .volume, .embedded #mute, .embedded #hint, .embedded #small { display: none; }
+.embedded header { padding: 0 0 16px; }
+.embedded:not(.fullscreen) .divided { border-left: 0; margin-left: 0; padding-left: 0; }
+.embedded #stage { padding: 0; }
+.embedded #frame { box-shadow: 0 16px 32px rgba(0, 0, 0, 0.25); }
+.embedded footer { padding: 12px 0 0; }
+.embedded footer:has(#notice:empty) { display: none; }
+.fullscreen body { min-height: 100vh; padding: 0 24px 24px; }
+.fullscreen header { padding: 16px 0; }
+.fullscreen #stage { justify-content: center; gap: 32px; }
+@media (min-width: 1000px) {
+    .fullscreen #stage { flex-direction: row; }
+    .fullscreen #tips { flex: 0 0 300px; max-width: 300px; }
+    .fullscreen #tipList { grid-template-columns: 1fr; }
+}
+/* A phone held upright: the plug-in from edge to edge. */
+@media (max-width: 700px) and (orientation: portrait) {
+    .fullscreen body { padding: 0 0 24px; }
+    .fullscreen header { padding: 12px 16px; }
+    .fullscreen #frame, .fullscreen #frame.glow { padding: 0; border-radius: 0; box-shadow: none; }
+    .fullscreen #window { border-radius: 0; }
+    .fullscreen #tips, .fullscreen footer { padding-left: 16px; padding-right: 16px; }
+}
+@media (pointer: coarse) {
+    #keysHint { display: none; }
+}
+@media (max-width: 700px) {
+    #hint { display: none; }
+    #small { display: block; }
+    .divided { border-left: 0; margin-left: 0; padding-left: 0; }
+}
